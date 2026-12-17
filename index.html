@@ -15,6 +15,29 @@ article[data-tags^="1차"] em{color:#1753b4}
 
 body{font-family:system-ui,"Malgun Gothic",sans-serif}main{padding:14px 0}h1{margin:6px 0}header{color:#1753b4;font-weight:700}article a{background:#1753b4;color:white;text-align:center;padding:10px 20px}article em{white-space:nowrap}article strong{font-weight:500;color:#425570}p{color:#405676}
 @media(max-width:760px){article{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;padding:18px}article a{grid-column:1/-1;margin:0}article b{grid-column:1/-1;grid-row:1;font-size:20px}article strong{grid-column:1/-1}article span{min-width:0}body{padding:0 14px}}
+
+#calendar{background:white;border:1px solid #dbe5f3;border-radius:14px;margin-top:16px;padding:18px}
+.months,.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.months button{background:white;color:#405676;font-weight:700;font-size:15px;padding:7px 14px}
+.months button[aria-pressed=true]{background:#183353;color:white;border-color:#183353}
+.legend{margin-left:auto;font-size:13px;font-weight:600;gap:14px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2563ce;margin-right:5px}
+.legend i.second{background:#008775}
+#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:14px}
+.week,.day{font-size:14px;font-weight:600}
+.week{text-align:center;padding:3px}
+.day{padding:6px;min-height:48px;background:#f7f9fc;border-radius:8px;min-width:0}
+#grid>:nth-child(7n+1){color:#bf4756}
+#grid>:nth-child(7n){color:#1753b4}
+.day[aria-current=date]{position:relative;background:#eff6ff;color:#1249a8;box-shadow:inset 0 0 0 2px #659cfa,0 0 12px 2px #519aff50}
+.day[aria-current=date]::before{content:"오늘";float:right;color:#1753b4;font-size:12px}
+.slot{display:block;background:#e4edff;color:#164ca3;border:0;padding:4px 5px;font-size:13px;margin-top:4px;line-height:1.4;overflow-wrap:anywhere}
+.slot.second{background:#daf5ee;color:#006758}
+.slot time{display:block;font-weight:750}
+.slot:hover{text-decoration:underline}
+article{scroll-margin:20px}
+article:focus{outline:2px solid #6399ed}
+@media(max-width:760px){#calendar{padding:10px 6px}.months{gap:5px}.months button{font-size:13px;padding:5px 7px}.legend{gap:6px;font-size:11px}#grid{gap:3px}.day{min-height:36px;padding:4px 2px;text-align:center;font-size:12px}.slot{padding:4px 1px;font-size:11px;letter-spacing:-.35px}.day[aria-current=date]::before{content:none}.day[aria-current=date]::after{content:"오늘";display:block;font-size:10px}.week{font-size:12px}}
 </style><main><header>경기대학교 AI 바이브코딩</header><h1>멘토링 일정과 Zoom 참가</h1>
 <p id="status">카카오톡 공지의 전체 링크로 접속해 주세요.</p>
 <section id="schedule" hidden><section class="filters" aria-label="일정 필터">
@@ -22,6 +45,10 @@ body{font-family:system-ui,"Malgun Gothic",sans-serif}main{padding:14px 0}h1{mar
 <label>팀<select id="team"><option value="">전체 팀</option></select></label>
 <label>담당 강사<select id="mentor"><option value="">전체 강사</option></select></label>
 <button id="reset">조건 초기화</button></section>
+<section id="calendar" aria-label="멘토링 달력">
+<div class="months"><button data-month="2026-12">2026년 12월</button><button data-month="2027-01">2027년 1월</button>
+<div class="legend"><div><i></i>1차</div><div><i class="second"></i>2차</div></div></div>
+<div id="grid" aria-live="polite"></div></section>
 <output id="count" aria-live="polite"></output><div hidden id="empty">선택한 조건에 맞는 일정이 없습니다. 회차, 팀 또는 강사를 변경해 주세요.</div><div id="cards"></div></section></main>
 <script>
 async function openSchedule(){
@@ -47,6 +74,42 @@ for(const [select,col] of [[team,2],[mentor,1]]){
  for(const name of names)select.add(new Option(name,name));
  select.addEventListener('change',update);
 }
+
+const grid=document.getElementById('grid');
+const months=Array.from(document.querySelectorAll('[data-month]'));
+const koreaDate=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+let today=koreaDate(),month=today<'2027-01'?'2026-12':'2027-01';
+const events=rows.map(([r,m,t,slot],i)=>{
+ const [,mo,d,h]=slot.match(/^(\d+)\/(\d+)\(.\) (\d+:\d+)/);
+ list[i].tabIndex=-1;
+ return {r,m,t,h,slot,i,date:(+mo===12?'2026-12':'2027-01')+'-'+d.padStart(2,'0')};
+});
+function draw(auto=false){
+ const visible=events.filter(e=>!list[e.i].hidden);
+ if(auto&&visible.length&&!visible.some(e=>e.date.startsWith(month)))month=visible[0].date.slice(0,7);
+ months.forEach(b=>b.setAttribute('aria-pressed',String(month===b.dataset.month)));
+ const [y,m]=month.split('-').map(Number);
+ const offset=new Date(Date.UTC(y,m-1,1)).getUTCDay(),days=new Date(Date.UTC(y,m,0)).getUTCDate();
+ grid.replaceChildren();
+ function cell(cls,txt){let v=document.createElement('div');v.className=cls;v.textContent=txt;grid.append(v);return v}
+ for(const w of '일월화수목금토')cell('week',w);
+ for(let i=0;i<offset;i++)cell('blank','');
+ for(let day=1;day<=days;day++){
+  const date=month+'-'+String(day).padStart(2,'0'),v=cell('day',day);
+  v.dataset.date=date;
+  if(date===today)v.setAttribute('aria-current','date');
+  for(const e of visible.filter(x=>x.date===date)){
+   const a=document.createElement('a'),time=document.createElement('time');
+   time.textContent=e.h;a.append(time,e.t);a.className='slot'+(e.r==='2차'?' second':'');
+   a.href='#';a.setAttribute('aria-label',[e.slot,e.t,e.r,e.m,'일정 보기'].join(' '));
+   a.onclick=ev=>{ev.preventDefault();list[e.i].focus({preventScroll:true});list[e.i].scrollIntoView({block:'center'})};
+   v.append(a);
+  }
+ }
+}
+months.forEach(b=>b.onclick=()=>{month=b.dataset.month;draw()});
+function refresh(){const d=koreaDate();if(d!==today){if(month===today.slice(0,7)&&months.some(b=>b.dataset.month===d.slice(0,7)))month=d.slice(0,7);today=d;draw()}}
+setInterval(refresh,30000);document.addEventListener('visibilitychange',refresh);
 function update(){
  buttons.forEach(b=>b.setAttribute('aria-pressed',String(round===b.dataset.round)));
  let n=0;
@@ -56,7 +119,7 @@ function update(){
  if(!a.hidden)n++;
  });
  document.getElementById('count').textContent='전체 '+list.length+'건 중 '+n+'건';
- document.getElementById('empty').hidden=n>0;
+ document.getElementById('empty').hidden=n>0;draw(true);
 }
 buttons.forEach(b=>b.onclick=()=>{round=b.dataset.round;update()});
 document.getElementById('reset').onclick=()=>{round=team.value=mentor.value='';update()};
