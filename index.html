@@ -1,0 +1,69 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>경기대학교 AI 바이브코딩 | 멘토링</title>
+<style>body{font:16px/1.6 Malgun Gothic,sans-serif;color:#183353;background:#f3f7fb;margin:4% auto;padding:0 18px;max-width:960px}h1{letter-spacing:-1px}article{background:white;border-radius:10px;margin:9px 0;display:flex;align-items:center;flex-wrap:wrap;padding:14px 18px;gap:12px}b{flex:1;min-width:170px}span{min-width:200px}a,button,select{color:#164fac;border:1px solid #cad9ec;background:white;font:inherit;padding:5px 10px;border-radius:6px;text-decoration:none}button{cursor:pointer;color:white;background:#135099}em{color:#037368;font-style:normal;font-weight:bold}article[hidden]{display:none}
+.filters{background:white;border:1px solid #dbe5f3;border-radius:14px;padding:18px 20px;margin-top:24px;display:grid;grid-template-columns:1fr 1.3fr 1fr auto;gap:16px;align-items:end}
+.filters label,.caption{display:block;font-weight:700;color:#405676;font-size:14px}
+.filters select,.rounds{box-sizing:border-box;width:100%;height:44px;margin-top:6px;font-size:16px;font-weight:500;color:#183353;cursor:pointer}
+.rounds{display:flex;background:#edf3fa;padding:3px;border-radius:9px}
+.rounds button{flex:1;background:transparent;color:#405676;border:0;padding:0}
+.rounds [aria-pressed=true]{background:#135099;color:white;font-weight:700}
+#reset{background:white;color:#31557d;border-color:#cedced;font-size:14px;height:44px}
+#count{display:block;font-weight:bold;margin:20px 0 10px;font-size:15px}
+#empty{background:white;border-radius:10px;padding:32px;text-align:center}
+article[data-tags^="1차"] em{color:#1753b4}
+:focus-visible{outline:3px solid #ffa534;outline-offset:2px}
+@media(max-width:760px){.filters{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;padding:14px}.roundGroup{grid-column:1/-1}#reset{grid-column:1/-1;height:36px}.filters select{padding:4px}h1{font-size:23px}article{gap:9px;padding:14px}article b{min-width:55%}article span{min-width:75%}article a{margin-right:auto}}
+
+body{font-family:system-ui,"Malgun Gothic",sans-serif}main{padding:14px 0}h1{margin:6px 0}header{color:#1753b4;font-weight:700}article a{background:#1753b4;color:white;text-align:center;padding:10px 20px}article em{white-space:nowrap}article strong{font-weight:500;color:#425570}p{color:#405676}
+@media(max-width:760px){article{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;padding:18px}article a{grid-column:1/-1;margin:0}article b{grid-column:1/-1;grid-row:1;font-size:20px}article strong{grid-column:1/-1}article span{min-width:0}body{padding:0 14px}}
+</style><main><header>경기대학교 AI 바이브코딩</header><h1>멘토링 일정과 Zoom 참가</h1>
+<p id="status">카카오톡 공지의 전체 링크로 접속해 주세요.</p>
+<section id="schedule" hidden><section class="filters" aria-label="일정 필터">
+<div class="roundGroup"><div class="caption">회차</div><div class="rounds" role="group" aria-label="회차"><button data-round="" aria-pressed="true">전체</button><button data-round="1차" aria-pressed="false">1차</button><button data-round="2차" aria-pressed="false">2차</button></div></div>
+<label>팀<select id="team"><option value="">전체 팀</option></select></label>
+<label>담당 강사<select id="mentor"><option value="">전체 강사</option></select></label>
+<button id="reset">조건 초기화</button></section>
+<output id="count" aria-live="polite"></output><div hidden id="empty">선택한 조건에 맞는 일정이 없습니다. 회차, 팀 또는 강사를 변경해 주세요.</div><div id="cards"></div></section></main>
+<script>
+async function openSchedule(){
+const status=document.getElementById('status');
+if(!location.hash)return;
+try{
+const bin=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
+const key=await crypto.subtle.importKey('raw',bin(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),'AES-GCM',false,['decrypt']);
+const bytes=bin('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');
+const rows=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))));
+for(const [round,teacher,name,time,url] of rows){
+const card=document.createElement('article');card.dataset.tags=[round,teacher,name].join('|');
+for(const [tag,label] of [['em',round],['span',time],['b',name],['strong',teacher+' 강사'],['a','Zoom 참가하기']]){
+const el=document.createElement(tag);el.textContent=label;if(tag==='a'){el.href=url;el.rel='noreferrer noopener'}card.append(el)}
+document.getElementById('cards').append(card)}
+const list=Array.from(document.querySelectorAll('article'));
+const tags=list.map(a=>a.dataset.tags.split('|'));
+const team=document.getElementById('team'),mentor=document.getElementById('mentor');
+const buttons=Array.from(document.querySelectorAll('[data-round]'));
+let round='';
+for(const [select,col] of [[team,2],[mentor,1]]){
+ const names=Array.from(new Set(tags.map(t=>t[col]))).sort((a,b)=>a.localeCompare(b,'ko'));
+ for(const name of names)select.add(new Option(name,name));
+ select.addEventListener('change',update);
+}
+function update(){
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(round===b.dataset.round)));
+ let n=0;
+ list.forEach((a,i)=>{
+ const [r,m,t]=tags[i];
+ a.hidden=!!((round&&round!==r)||(team.value&&team.value!==t)||(mentor.value&&mentor.value!==m));
+ if(!a.hidden)n++;
+ });
+ document.getElementById('count').textContent='전체 '+list.length+'건 중 '+n+'건';
+ document.getElementById('empty').hidden=n>0;
+}
+buttons.forEach(b=>b.onclick=()=>{round=b.dataset.round;update()});
+document.getElementById('reset').onclick=()=>{round=team.value=mentor.value='';update()};
+update();
+
+status.textContent='2026. 12. 28. ~ 2027. 1. 9. · 한국 시간 | 팀을 선택한 뒤 해당 회차에 참가하세요. 외부 공유는 삼가 주세요.';
+document.getElementById('schedule').hidden=false;
+}catch{status.textContent='일정을 열 수 없습니다. 공지 링크 전체를 복사해 Chrome 또는 Safari에서 열어 주세요.'}}
+openSchedule();
+</script></html>
